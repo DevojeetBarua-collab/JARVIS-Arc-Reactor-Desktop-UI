@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>J.A.R.V.I.S. Core Interface</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #030811; /* Ultra deep tech blue-black */
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+
+        /* Ambient background grid lines */
+        .hud-grid {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 204, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 204, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            background-position: center;
+            pointer-events: none;
+        }
+
+        .system-container {
+            position: relative;
+            width: 700px;
+            height: 700px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* --- THE ARC REACTOR RINGS --- */
+        .reactor-ring {
+            position: absolute;
+            border-radius: 50%;
+            transition: all 0.4s ease;
+        }
+
+        .ring-outer-tech {
+            width: 500px;
+            height: 500px;
+            border: 2px dashed rgba(230, 150, 40, 0.4); /* Default warm energy look */
+            animation: rotateCW 25s linear infinite;
+        }
+
+        .ring-middle-mesh {
+            width: 420px;
+            height: 420px;
+            border: 4px double rgba(230, 140, 35, 0.6);
+            border-left-color: transparent;
+            border-right-color: transparent;
+            animation: rotateCCW 12s linear infinite;
+        }
+
+        .ring-inner-arcs {
+            width: 320px;
+            height: 320px;
+            border: 8px dotted rgba(240, 160, 40, 0.8);
+            animation: rotateCW 6s linear infinite;
+            filter: drop-shadow(0 0 10px rgba(240, 160, 40, 0.4));
+        }
+
+        /* --- GLOWING ENERGY CORE --- */
+        .reactor-core {
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #ffffff 0%, rgba(240,150,40,0.9) 35%, rgba(230,120,30,0.4) 65%, transparent 100%);
+            box-shadow: 0 0 60px rgba(240, 150, 40, 0.8), inset 0 0 20px #fff;
+            animation: coreBreathe 2s ease-in-out infinite;
+            transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+
+        /* --- DATA TELEMETRY OVERLAYS --- */
+        .hud-bracket {
+            position: absolute;
+            color: rgba(240, 160, 40, 0.7);
+            font-size: 12px;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+        .top-left { top: 40px; left: 40px; border-top: 2px solid; border-left: 2px solid; padding: 10px; }
+        .bottom-right { bottom: 40px; right: 40px; border-bottom: 2px solid; border-right: 2px solid; padding: 10px; text-align: right; }
+
+        .status-header {
+            position: absolute;
+            top: -40px;
+            color: #e68c23;
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: 6px;
+            text-shadow: 0 0 15px rgba(230, 140, 35, 0.6);
+            text-transform: uppercase;
+        }
+
+        /* --- ANIMATION PATHWAYS --- */
+        @keyframes rotateCW {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes rotateCCW {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        @keyframes coreBreathe {
+            0%, 100% { transform: scale(1); opacity: 0.9; }
+            50% { transform: scale(1.06); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hud-grid"></div>
+
+    <div class="system-container">
+        <!-- Telemetry Data Blocks -->
+        <div class="hud-bracket top-left">SYSTEM: ACTIVE<br>CORE: STABLE<br>V. LEVEL: 6.5</div>
+        <div class="hud-bracket bottom-right">SECURE ENCRYPTION MATRICES<br>RE-CALIBRATING RADIAL FIELDS...</div>
+
+        <!-- Reactor Architecture Components -->
+        <div class="status-header" id="status-text">WELCOME SIR</div>
+        <div class="reactor-ring ring-outer-tech" id="outer"></div>
+        <div class="reactor-ring ring-middle-mesh" id="mid"></div>
+        <div class="reactor-ring ring-inner-arcs" id="inner"></div>
+        <div class="reactor-core" id="core"></div>
+    </div>
+
+    <script>
+        const statusText = document.getElementById('status-text');
+        const outer = document.getElementById('outer');
+        const mid = document.getElementById('mid');
+        const inner = document.getElementById('inner');
+        const core = document.getElementById('core');
+
+        // Establish real-time loop connection
+        const jarvisSocket = new WebSocket('ws://localhost:8765');
+
+        jarvisSocket.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            statusText.innerText = data.status;
+            
+            // Apply theme variations using specific states
+            if (data.status.includes("LISTENING")) {
+                // Swift Energy Blue theme during interception
+                applyTheme("#00ffcc", "rgba(0, 255, 255, 0.8)", "4s", "2s");
+            } 
+            else if (data.status.includes("SPEAKING")) {
+                // High-output Coral Orange/Red theme when delivering voice packages
+                applyTheme("#ff3366", "rgba(255, 51, 102, 0.9)", "12s", "5s");
+            } 
+            else if (data.status.includes("PROCESSING")) {
+                // Hyper-vibration Gold Warning theme during computational analysis
+                applyTheme("#ffff33", "rgba(255, 255, 51, 0.9)", "1s", "0.5s");
+            }
+            else {
+                // Return safely to default elegant Amber Stark theme
+                applyTheme("#e68c23", "rgba(230, 140, 35, 0.8)", "25s", "12s");
+            }
+        };
+
+        function applyTheme(hexColor, glowString, outerSpeed, innerSpeed) {
+            statusText.style.color = hexColor;
+            statusText.style.textShadow = `0 0 15px ${hexColor}`;
+            
+            outer.style.borderColor = hexColor;
+            outer.style.animationDuration = outerSpeed;
+            
+            mid.style.borderColor = hexColor;
+            
+            inner.style.borderColor = hexColor;
+            inner.style.animationDuration = innerSpeed;
+            inner.style.filter = `drop-shadow(0 0 12px ${hexColor})`;
+
+            core.style.background = `radial-gradient(circle, #ffffff 0%, ${hexColor} 40%, transparent 70%)`;
+            core.style.boxShadow = `0 0 65px ${glowString}`;
+        }
+    </script>
+</body>
+</html>
